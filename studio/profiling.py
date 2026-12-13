@@ -1,7 +1,11 @@
+"""Profil danych i analiza korelacji. Funkcje tylko czytają DataFrame."""
 from __future__ import annotations
 
-import numpy as np
+from itertools import combinations
+
 import pandas as pd
+
+MAX_CATEGORIES = 30
 
 
 def summary(df: pd.DataFrame) -> dict[str, int]:
@@ -26,6 +30,18 @@ def describe(df: pd.DataFrame) -> pd.DataFrame:
     return df.describe(include="all").T
 
 
+def numeric_names(df: pd.DataFrame) -> list[str]:
+    """Nazwy kolumn liczbowych (bez logicznych) – do list wyboru w GUI."""
+    return [str(c) for c in df.columns
+            if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
+
+
+def categorical_names(df: pd.DataFrame) -> list[str]:
+    """Kolumny o niewielkiej liczbie kategorii (tekstowe lub logiczne)."""
+    return [str(c) for c in df.columns
+            if c not in numeric_names(df) and df[c].nunique() <= MAX_CATEGORIES]
+
+
 def numeric_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Kolumny liczbowe, które nie są stałe (tylko one mają sens w korelacji)."""
     numeric = df.select_dtypes("number")
@@ -42,6 +58,5 @@ def correlation_matrix(df: pd.DataFrame) -> pd.DataFrame:
 def strongest_correlations(df: pd.DataFrame, top: int = 5) -> pd.Series:
     """Najsilniejsze pary (bez przekątnej i powtórzeń), posortowane wg |r|."""
     corr = correlation_matrix(df)
-    upper_triangle = np.triu(np.ones(corr.shape, dtype=bool), k=1)
-    pairs = corr.where(upper_triangle).stack().dropna()
+    pairs = pd.Series({(a, b): corr.loc[a, b] for a, b in combinations(corr.columns, 2)})
     return pairs.reindex(pairs.abs().sort_values(ascending=False).index).head(top)

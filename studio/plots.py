@@ -1,3 +1,9 @@
+"""Wykresy budowane na podstawie parametrów.
+
+Każda funkcja zwraca matplotlib.figure.Figure, więc ten sam wykres można
+zapisać do pliku albo osadzić w Tkinter (FigureCanvasTkAgg).
+Niepoprawny dobór kolumn kończy się ValueError z komunikatem.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,14 +13,12 @@ import seaborn as sns
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from studio.profiling import correlation_matrix
+from studio.profiling import MAX_CATEGORIES, correlation_matrix
 from studio.validation import require_column, require_numeric, require_values
 
-MAX_CATEGORIES = 30
 EXPORT_FORMATS = (".png", ".pdf", ".svg")
 
 
-# ---------------------------------------------------------------- wykresy
 def histogram(df: pd.DataFrame, column: str, title_suffix: str = "") -> Figure:
     values = _plottable_numeric(df, column)
     fig, ax = _new_figure()
@@ -46,8 +50,10 @@ def boxplot(df: pd.DataFrame, column: str, by: str | None = None,
 def barplot(df: pd.DataFrame, category: str, value: str | None = None,
             title_suffix: str = "") -> Figure:
     """Bez `value` – liczność kategorii; z `value` – średnia wartości w kategorii."""
-    heights = _category_counts(df, category) if value is None \
-        else _category_means(df, category, value)
+    if value is None:
+        heights = _category_counts(df, category)
+    else:
+        heights = _category_means(df, category, value)
     fig, ax = _new_figure()
     sns.barplot(x=heights.index.astype(str), y=heights.values, ax=ax)
     return _finish(fig, ax, f"{heights.name} wg {category}{title_suffix}",
@@ -62,7 +68,6 @@ def correlation_heatmap(df: pd.DataFrame, title_suffix: str = "") -> Figure:
     return _finish(fig, ax, f"Macierz korelacji Pearsona{title_suffix}")
 
 
-# ---------------------------------------------------------------- eksport
 def save_figure(fig: Figure, path: str | Path) -> Path:
     """Zapisuje wykres; format wynika z rozszerzenia (.png, .pdf, .svg)."""
     path = Path(path)
@@ -77,7 +82,6 @@ def save_figure(fig: Figure, path: str | Path) -> Path:
     return path
 
 
-# ---------------------------------------------------------------- pomocnicze
 def _plottable_numeric(df: pd.DataFrame, column: str) -> pd.Series:
     values = require_values(require_numeric(df, column), column)
     if values.nunique() < 2:

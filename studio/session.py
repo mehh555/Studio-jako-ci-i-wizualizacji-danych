@@ -33,7 +33,6 @@ class DataSession:
     def from_csv(cls, path: str | Path, sep: str | None = None) -> "DataSession":
         return cls(load_csv(path, sep))
 
-    # ---- operacje zmieniające dane
     def drop_duplicates(self, subset: list[str] | None = None) -> int:
         result = cleaning.drop_duplicates(self.current, subset)
         removed = len(self.current) - len(result)
@@ -63,11 +62,9 @@ class DataSession:
     def reset(self) -> None:
         self._commit("reset", "przywrócono dane surowe", self.raw.copy(), 0)
 
-    # ---- odczyt
     def report(self) -> pd.DataFrame:
         return pd.DataFrame([asdict(entry) for entry in self.log])
 
-    # ---- wspólny krok każdej operacji
     def _commit(self, operation: str, params: str, result: pd.DataFrame,
                 affected: int) -> int:
         self.log.append(LogEntry(operation, params, len(self.current), len(result), affected))

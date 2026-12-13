@@ -1,0 +1,11 @@
+operation,params,rows_before,rows_after,affected,time
+drop_duplicates,klucz=pełny wiersz,20640,20640,0,23:14:05
+range_rule,"longitude ∈ [-125.0, -114.0] → drop",20640,20640,0,23:14:05
+range_rule,"latitude ∈ [32.0, 42.0] → drop",20640,20640,0,23:14:05
+range_rule,"housing_median_age ∈ [1, 100] → nan",20640,20640,0,23:14:05
+range_rule,"total_rooms ∈ [1, inf] → nan",20640,20640,0,23:14:05
+range_rule,"population ∈ [1, inf] → nan",20640,20640,0,23:14:05
+range_rule,"households ∈ [1, inf] → nan",20640,20640,0,23:14:05
+fill_missing,total_bedrooms: median,20640,20640,207,23:14:05
+outliers,"median_income: IQR k=1.5, granice=[-0.71, 8.01] → flag",20640,20640,681,23:14:05
+outliers,"median_house_value: IQR k=1.5, granice=[-98087.50, 482412.50] → flag",20640,20640,1071,23:14:05
